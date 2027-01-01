@@ -141,9 +141,9 @@ def preprocess_kg(path, split, test_size = 0.05, one_hop = False, mask_ratio = 0
 
 def random_fold(df, fold_seed, frac):
     train_frac, val_frac, test_frac = frac
-    df_train = pd.DataFrame()
-    df_valid = pd.DataFrame()
-    df_test = pd.DataFrame()
+    train_parts = []
+    valid_parts = []
+    test_parts = []
     # to avoid extreme minority types don't exist in valid/test
     for i in df.relation.unique():
         df_temp = df[df.relation == i]
@@ -151,13 +151,16 @@ def random_fold(df, fold_seed, frac):
         train_val = df_temp[~df_temp.index.isin(test.index)]
         val = train_val.sample(frac = val_frac/(1-test_frac), replace = False, random_state = 1)
         train = train_val[~train_val.index.isin(val.index)]
-        df_train = df_train.append(train)
-        df_valid = df_valid.append(val)
-        df_test = df_test.append(test)        
-        
-    return {'train': df_train.reset_index(drop = True), 
-            'valid': df_valid.reset_index(drop = True), 
-            'test': df_test.reset_index(drop = True)}
+        train_parts.append(train)
+        valid_parts.append(val)
+        test_parts.append(test)
+
+    def combine(parts):
+        return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+
+    return {'train': combine(train_parts),
+            'valid': combine(valid_parts),
+            'test': combine(test_parts)}
 
 def disease_eval_fold(df, fold_seed, disease_idx):
     if not isinstance(disease_idx, list):
@@ -205,26 +208,11 @@ def complex_disease_fold(df, fold_seed, frac):
     df_dd_valid = df_dd[df_dd.y_idx.isin(valid)]
     df_dd_test = df_dd[df_dd.y_idx.isin(test)]
     
-    df = df_not_dd
-    train_frac, val_frac, test_frac = frac
-    df_train = pd.DataFrame()
-    df_valid = pd.DataFrame()
-    df_test = pd.DataFrame()
+    other = random_fold(df_not_dd, fold_seed, frac)
+    df_train = pd.concat([other['train'], df_dd_train])
+    df_valid = pd.concat([other['valid'], df_dd_valid])
+    df_test = pd.concat([other['test'], df_dd_test])
 
-    for i in df.relation.unique():
-        df_temp = df[df.relation == i]
-        test = df_temp.sample(frac = test_frac, replace = False, random_state = fold_seed)
-        train_val = df_temp[~df_temp.index.isin(test.index)]
-        val = train_val.sample(frac = val_frac/(1-test_frac), replace = False, random_state = 1)
-        train = train_val[~train_val.index.isin(val.index)]
-        df_train = df_train.append(train)
-        df_valid = df_valid.append(val)
-        df_test = df_test.append(test) 
-    
-    df_train = pd.concat([df_train, df_dd_train])
-    df_valid = pd.concat([df_valid, df_dd_valid])
-    df_test = pd.concat([df_test, df_dd_test])
-    
     return {'train': df_train.reset_index(drop = True), 
             'valid': df_valid.reset_index(drop = True), 
             'test': df_test.reset_index(drop = True)}
@@ -259,26 +247,11 @@ def few_edeges_to_kg_fold(df, fold_seed, frac):
     df_dd_valid = df_dd[df_dd.y_idx.isin(valid)]
     df_dd_test = df_dd[df_dd.y_idx.isin(test)]
     
-    df = df_not_dd
-    train_frac, val_frac, test_frac = frac
-    df_train = pd.DataFrame()
-    df_valid = pd.DataFrame()
-    df_test = pd.DataFrame()
+    other = random_fold(df_not_dd, fold_seed, frac)
+    df_train = pd.concat([other['train'], df_dd_train])
+    df_valid = pd.concat([other['valid'], df_dd_valid])
+    df_test = pd.concat([other['test'], df_dd_test])
 
-    for i in df.relation.unique():
-        df_temp = df[df.relation == i]
-        test = df_temp.sample(frac = test_frac, replace = False, random_state = fold_seed)
-        train_val = df_temp[~df_temp.index.isin(test.index)]
-        val = train_val.sample(frac = val_frac/(1-test_frac), replace = False, random_state = 1)
-        train = train_val[~train_val.index.isin(val.index)]
-        df_train = df_train.append(train)
-        df_valid = df_valid.append(val)
-        df_test = df_test.append(test) 
-    
-    df_train = pd.concat([df_train, df_dd_train])
-    df_valid = pd.concat([df_valid, df_dd_valid])
-    df_test = pd.concat([df_test, df_dd_test])
-    
     return {'train': df_train.reset_index(drop = True), 
             'valid': df_valid.reset_index(drop = True), 
             'test': df_test.reset_index(drop = True)}
@@ -307,26 +280,11 @@ def few_edeges_to_indications_fold(df, fold_seed, frac):
     df_dd_valid = df_dd[df_dd.y_idx.isin(valid)]
     df_dd_test = df_dd[df_dd.y_idx.isin(test)]
     
-    df = df_not_dd
-    train_frac, val_frac, test_frac = frac
-    df_train = pd.DataFrame()
-    df_valid = pd.DataFrame()
-    df_test = pd.DataFrame()
+    other = random_fold(df_not_dd, fold_seed, frac)
+    df_train = pd.concat([other['train'], df_dd_train])
+    df_valid = pd.concat([other['valid'], df_dd_valid])
+    df_test = pd.concat([other['test'], df_dd_test])
 
-    for i in df.relation.unique():
-        df_temp = df[df.relation == i]
-        test = df_temp.sample(frac = test_frac, replace = False, random_state = fold_seed)
-        train_val = df_temp[~df_temp.index.isin(test.index)]
-        val = train_val.sample(frac = val_frac/(1-test_frac), replace = False, random_state = 1)
-        train = train_val[~train_val.index.isin(val.index)]
-        df_train = df_train.append(train)
-        df_valid = df_valid.append(val)
-        df_test = df_test.append(test) 
-    
-    df_train = pd.concat([df_train, df_dd_train])
-    df_valid = pd.concat([df_valid, df_dd_valid])
-    df_test = pd.concat([df_test, df_dd_test])
-    
     return {'train': df_train.reset_index(drop = True), 
             'valid': df_valid.reset_index(drop = True), 
             'test': df_test.reset_index(drop = True)}
@@ -357,26 +315,11 @@ def create_fold_cv(df, split_num, num_splits):
     df_dd_valid = df_dd[df_dd.y_idx.isin(valid)]
     df_dd_test = df_dd[df_dd.y_idx.isin(test)]
     
-    df = df_not_dd
-    train_frac, val_frac, test_frac = [0.83125, 0.11875, 0.05]
-    df_train = pd.DataFrame()
-    df_valid = pd.DataFrame()
-    df_test = pd.DataFrame()
+    other = random_fold(df_not_dd, split_num, [0.83125, 0.11875, 0.05])
+    df_train = pd.concat([other['train'], df_dd_train])
+    df_valid = pd.concat([other['valid'], df_dd_valid])
+    df_test = pd.concat([other['test'], df_dd_test])
 
-    for i in df.relation.unique():
-        df_temp = df[df.relation == i]
-        test = df_temp.sample(frac = test_frac, replace = False, random_state = split_num)
-        train_val = df_temp[~df_temp.index.isin(test.index)]
-        val = train_val.sample(frac = val_frac/(1-test_frac), replace = False, random_state = 1)
-        train = train_val[~train_val.index.isin(val.index)]
-        df_train = df_train.append(train)
-        df_valid = df_valid.append(val)
-        df_test = df_test.append(test) 
-    
-    df_train = pd.concat([df_train, df_dd_train])
-    df_valid = pd.concat([df_valid, df_dd_valid])
-    df_test = pd.concat([df_test, df_dd_test])
-    
     return df_train.reset_index(drop = True), df_valid.reset_index(drop = True), df_test.reset_index(drop = True)
     
     
